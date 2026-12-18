@@ -513,7 +513,7 @@ class Component extends React.Component {
           e2.style.transition = 'none'; e2.style.transform = 'translateX(' + (-dir * W * 0.6) + 'px)'; e2.style.opacity = '0';
           void e2.offsetWidth;
           e2.style.transition = 'transform .3s cubic-bezier(.2,.9,.3,1), opacity .3s ease-out'; e2.style.transform = ''; e2.style.opacity = '';
-          const pill = document.querySelectorAll('[data-plpills] button')[next]; if (pill && pill.scrollIntoView) { try { pill.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (err) {} }
+          const row = document.querySelector('[data-plpills]'), pill = row && row.querySelectorAll('button')[next]; if (pill) { try { const left = Math.max(0, Math.min(row.scrollWidth - row.clientWidth, row.scrollLeft + pill.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - pill.offsetWidth) / 2)); if (row.scrollTo) row.scrollTo({ left: left, behavior: 'smooth' }); else row.scrollLeft = left; } catch (err) {} }
           setTimeout(() => { e2.style.transition = ''; this.plBusy = false; }, 330);
         }, 30);
       }, 220);
