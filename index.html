@@ -996,7 +996,19 @@ class Component extends React.Component {
   txTog(k) { const o = this.state.tx || {}; this.setState({ tx: Object.assign({}, o, { [k]: !o[k] }) }); }
   txC(k) { return 'flex:none;transition:transform .3s ease;transform:rotate(' + ((this.state.tx || {})[k] ? 180 : 0) + 'deg)'; }
   txB(k) { return 'display:grid;transition:grid-template-rows .35s cubic-bezier(.3,.9,.3,1);grid-template-rows:' + ((this.state.tx || {})[k] ? '1fr' : '0fr'); }
+  fOvr() { try { return JSON.parse(window.localStorage.getItem('tokyo-flight-edit-v1') || '{}') || {}; } catch (e) { return {}; } }
   fData() {
+    const ov = this.fOvr();
+    return this.fBase().map((c, k) => {
+      const o = ov[k]; if (!o) return c; const x = Object.assign({}, c, o);
+      const m = /^([A-Za-z0-9]{2})(\d+)$/.exec(x.no || ''); if (m) x.url = 'https://www.flightstats.com/v2/flight-tracker/' + m[1].toUpperCase() + '/' + m[2] + '?year=' + c.ymd.slice(0, 4) + '&month=' + (+c.ymd.slice(5, 7)) + '&date=' + (+c.ymd.slice(8, 10));
+      const p = (t) => { const q = t.split(':').map(Number); return q[0] * 60 + q[1]; };
+      let d = (p(x.arr) - x.arrTz * 60) - (p(x.dep) - x.depTz * 60); if (d <= 0) d += 1440;
+      x.dur = String(Math.floor(d / 60)).padStart(2, '0') + 'hr' + String(d % 60).padStart(2, '0') + 'm';
+      return x;
+    });
+  }
+  fBase() {
     return [
       { ymd: '2027-03-11', no: 'IT200', airline: '台灣虎航', dep: '06:35', from: 'TPE', depName: '桃園國際機場', depTerm: 'T1', depTz: 8, arr: '10:35', to: 'NRT', arrName: '成田國際機場', arrTerm: 'T2', arrTz: 9, dur: '03hr00m', bag: '托運 25 公斤（羊靜／琇柔共用）・手提 10 公斤', url: 'https://www.flightstats.com/v2/flight-tracker/IT/200?year=2027&month=3&date=11' },
       { ymd: '2027-03-15', no: 'IT201', airline: '台灣虎航', dep: '13:00', from: 'NRT', depName: '成田國際機場', depTerm: 'T2', depTz: 9, arr: '16:25', to: 'TPE', arrName: '桃園國際機場', arrTerm: 'T1', arrTz: 8, dur: '04hr25m', bag: '托運 25 公斤（每人）・手提 10 公斤', url: 'https://www.flightstats.com/v2/flight-tracker/IT/201?year=2027&month=3&date=15' }
@@ -1007,7 +1019,7 @@ class Component extends React.Component {
     const dep = Date.UTC(y, m - 1, d, a[0], a[1]) - c.depTz * 36e5, arr = Date.UTC(y, m - 1, d, b[0], b[1]) - c.arrTz * 36e5;
     if (now >= arr) return { label: '已抵達', bg: '#ECECEA', fg: '#6B6B66' };
     if (now >= dep) return { label: '飛行中', bg: '#E3F4EA', fg: '#2E7D4F' };
-    if (now >= dep - 3 * 36e5) return { label: '即將起飛', bg: '#FFF1DC', fg: '#9A5B00' };
+    if (now >= dep - 1 * 36e5) return { label: '即將起飛', bg: '#FFF1DC', fg: '#9A5B00' };
     return { label: '尚未起飛', bg: '#D97E4F', fg: '#FFFFFF' };
   }
   fDate(c) { const [y, m, d] = c.ymd.split('-').map(Number); return y + '.' + String(m).padStart(2, '0') + '.' + String(d).padStart(2, '0') + ' 週' + '日一二三四五六'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]; }
@@ -1041,7 +1053,7 @@ class Component extends React.Component {
           + '\n·行       李｜' + c.bag.replace(/（/g, '(').replace(/）/g, ')').replace('・', ' / ');
         const row = (a, b) => '<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #EEF1F5;font-size:14px"><span style="color:#8A8A85;flex:none">' + a + '</span><span style="color:#2B2B2B;font-weight:600;text-align:right">' + b + '</span></div>';
         return { copy: copyTxt, html: '<div data-fsl style="flex:none;width:100%;box-sizing:border-box">'
-        + '<div style="display:flex;align-items:center;justify-content:space-between"><button data-fx aria-label="返回" style="width:40px;height:40px;border-radius:999px;background:#EAF1F7;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F5575" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button><div style="font-size:16px;font-weight:700;color:#2B2B2B">航班詳情_' + (c.from === 'TPE' ? '去程' : '回程') + '</div><span style="width:40px"></span></div>'
+        + '<div style="display:flex;align-items:center;justify-content:space-between"><button data-fx aria-label="返回" style="width:40px;height:40px;border-radius:999px;background:#EAF1F7;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F5575" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button><div style="font-size:16px;font-weight:700;color:#2B2B2B">航班詳情_' + (c.from === 'TPE' ? '去程' : '回程') + '</div><button data-fed aria-label="編輯航班" style="width:40px;height:40px;border-radius:999px;background:#EAF1F7;display:flex;align-items:center;justify-content:center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#2F5575" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></button></div>'
         + '<div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:8px"><div><div style="font-size:12.5px;font-weight:700;letter-spacing:.06em;color:#4F7CA3">' + this.fDate(c) + '</div><div style="margin-top:2px;font-size:13px;font-weight:600;color:#6B6B66">' + c.airline + ' · ' + c.no + '</div></div><div style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700;background:' + st.bg + ';color:' + st.fg + '"><span style="width:7px;height:7px;border-radius:50%;background:' + st.fg + '"></span>' + st.label + '</div></div>'
         + '<div style="margin-top:16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px"><div><div style="font-size:34px;font-weight:800;line-height:1.1;color:#1E3A5F">' + c.dep + '</div><div style="margin-top:2px;font-size:16px;font-weight:700;letter-spacing:.08em;color:#2F5575">' + c.from + '</div><div style="font-size:12px;color:#8A8A85">' + c.depName + ' ' + c.depTerm + '</div></div><div style="text-align:center;font-size:12px;font-weight:600;color:#8A8A85">' + c.dur + '<div style="margin-top:4px;border-top:2px dashed #C9D6E2;width:56px"></div></div><div style="text-align:right"><div style="font-size:34px;font-weight:800;line-height:1.1;color:#1E3A5F">' + c.arr + '</div><div style="margin-top:2px;font-size:16px;font-weight:700;letter-spacing:.08em;color:#2F5575">' + c.to + '</div><div style="font-size:12px;color:#8A8A85">' + c.arrName + ' ' + c.arrTerm + '</div></div></div>'
         + '<div style="margin-top:16px">' + row('出發航廈', c.depName + ' ' + c.depTerm) + row('抵達航廈', c.arrName + ' ' + c.arrTerm) + row('飛行時間', c.dur) + (c.gate ? row('登機門', c.gate) : '') + (c.seat ? row('座位', c.seat) : '') + row('行李', c.bag.replace('・', '<br>')) + '</div>'
@@ -1074,13 +1086,43 @@ class Component extends React.Component {
       };
       document.addEventListener('keydown', onKey);
       ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
-      pn.querySelectorAll('[data-fx]').forEach((b) => b.addEventListener('click', close));
-      pn.querySelectorAll('[data-fcp]').forEach((b, n) => b.addEventListener('click', () => this.cpy(built[n].copy, () => this.toast('已複製航班資訊'))));
+      let editing = false;
+      const slideOf = (t) => t.closest('[data-fsl]'), idxOf = (sl) => Array.prototype.indexOf.call(sl.parentNode.children, sl);
+      const inp = (lab, key, val, type, ph) => '<label style="display:block;margin-top:12px"><span style="display:block;font-size:12.5px;font-weight:600;color:#8A8A85;margin-bottom:5px">' + lab + '</span><input data-fi="' + key + '" type="' + type + '" value="' + String(val || '').replace(/"/g, '&quot;') + '" placeholder="' + (ph || '') + '" style="width:100%;box-sizing:border-box;height:46px;padding:0 14px;border-radius:14px;border:1.5px solid #D3DFEA;background:#F6F9FC;font-size:16px;font-weight:600;color:#2B2B2B;outline:none;font-family:inherit"></label>';
+      pn.addEventListener('click', (e) => {
+        const t = e.target.closest('button,a'); if (!t || !pn.contains(t)) return;
+        if (t.hasAttribute('data-fx')) { close(); return; }
+        const sl = slideOf(t); if (!sl) return; const n = idxOf(sl);
+        if (t.hasAttribute('data-fcp')) { this.cpy(built[n].copy, () => this.toast('已複製航班資訊')); return; }
+        if (t.hasAttribute('data-fed')) {
+          const c = this.fData()[n], bp = c.bag.split('・');
+          editing = true; t.style.visibility = 'hidden';
+          while (sl.children.length > 1) sl.removeChild(sl.lastChild);
+          const f = document.createElement('div');
+          f.innerHTML = '<div style="margin-top:14px;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:#4F7CA3">' + this.fDate(c) + '　' + c.from + ' → ' + c.to + '</div>'
+            + inp('航班編號', 'no', c.no, 'text', 'IT200') + '<div style="display:flex;gap:10px"><div style="flex:1;min-width:0">' + inp('出發時間', 'dep', c.dep, 'time') + '</div><div style="flex:1;min-width:0">' + inp('抵達時間', 'arr', c.arr, 'time') + '</div></div>'
+            + '<div style="display:flex;gap:10px"><div style="flex:1;min-width:0">' + inp('登機門', 'gate', c.gate, 'text', '例如 12') + '</div><div style="flex:1;min-width:0">' + inp('座位', 'seat', c.seat, 'text', '例如 23A') + '</div></div>'
+            + inp('托運行李', 'bag1', bp[0], 'text') + inp('手提行李', 'bag2', bp[1], 'text')
+            + '<div style="margin-top:12px;font-size:12px;color:#8A8A85">飛行時間會依出發／抵達時間自動計算。</div>'
+            + '<div style="margin-top:16px;display:flex;gap:10px"><button data-fcn style="flex:1;min-height:46px;border-radius:999px;background:#EAF1F7;color:#2F5575;font-size:15px;font-weight:700">取消</button><button data-fsv style="flex:1;min-height:46px;border-radius:999px;background:#4F7CA3;color:#fff;font-size:15px;font-weight:700">儲存</button></div>';
+          sl.appendChild(f); return;
+        }
+        if (t.hasAttribute('data-fcn') || t.hasAttribute('data-fsv')) {
+          if (t.hasAttribute('data-fsv')) {
+            const v = (k2) => { const i2 = sl.querySelector('[data-fi="' + k2 + '"]'); return i2 ? i2.value.trim() : ''; };
+            const base = this.fBase()[n], o = this.fOvr(), cur = this.fData()[n];
+            const x = { no: v('no') || base.no, dep: v('dep') || cur.dep, arr: v('arr') || cur.arr, gate: v('gate'), seat: v('seat'), bag: (v('bag1') || '托運 0 公斤') + (v('bag2') ? '・' + v('bag2') : '') };
+            o[n] = x; try { window.localStorage.setItem('tokyo-flight-edit-v1', JSON.stringify(o)); } catch (er) {}
+            built[n] = mk(this.fData()[n]); this.setState({ fv: Date.now() }); this.toast('已儲存航班資訊');
+          } else built[n] = mk(this.fData()[n]);
+          const w = document.createElement('div'); w.innerHTML = built[n].html; sl.innerHTML = w.firstChild.innerHTML; editing = false;
+        }
+      });
       const trk = pn.querySelector('[data-ftrk]'), dots = pn.querySelectorAll('[data-fdot]');
       let idx = k, g = null, moved = false;
       const paint = () => { dots.forEach((d, n) => { d.style.background = n === idx ? '#4F7CA3' : '#D3DFEA'; d.style.transform = n === idx ? 'scale(1.15)' : 'none'; }); };
       const go = (n, anim) => { idx = Math.max(0, Math.min(built.length - 1, n)); trk.style.transition = anim && !reduce ? 'transform .32s cubic-bezier(.2,.9,.3,1)' : 'none'; trk.style.transform = 'translateX(-' + idx * 100 + '%)'; paint(); };
-      trk.addEventListener('pointerdown', (e) => { g = { x: e.clientX, y: e.clientY, w: trk.parentElement.clientWidth || 1, h: false }; moved = false; });
+      trk.addEventListener('pointerdown', (e) => { if (editing || (e.target.closest && e.target.closest('input'))) return; g = { x: e.clientX, y: e.clientY, w: trk.parentElement.clientWidth || 1, h: false }; moved = false; });
       pn.addEventListener('pointermove', (e) => {
         if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
         if (!g.h) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.3) { g.h = true; moved = true; try { trk.setPointerCapture(e.pointerId); } catch (er) {} } else if (Math.abs(dy) > 10) { g = null; return; } else return; }
@@ -1936,7 +1978,7 @@ class Component extends React.Component {
           badgeSt: 'flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700;background:' + st.bg + ';color:' + st.fg,
           dotSt: 'width:7px;height:7px;border-radius:50%;background:' + st.fg,
           open: (e) => this.fOpen(k, e.currentTarget),
-          boardTxt: st.label === '已抵達' ? '已經抵達' : st.label === '飛行中' ? '正在出發' : '尚未出發', stDot: 'width:6px;height:6px;border-radius:50%;flex:none;background:' + (st.label === '已抵達' ? '#6B6B66' : st.label === '飛行中' ? '#3B6285' : '#fff'), stStyle: 'display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;' + (st.label === '已抵達' ? 'background:#ECECEA;color:#6B6B66' : st.label === '飛行中' ? 'background:#DCEBF8;color:#3B6285' : 'background:#D97E4F;color:#fff'), logoImg: this.tigerLogo(),
+          boardTxt: st.label === '已抵達' ? '已經抵達' : st.label === '飛行中' ? '正在出發' : st.label === '即將起飛' ? '即將出發' : '尚未出發', stDot: 'width:6px;height:6px;border-radius:50%;flex:none;background:' + (st.label === '已抵達' ? '#6B6B66' : st.label === '飛行中' ? '#3B6285' : st.label === '即將起飛' ? '#9A5B00' : '#fff'), stStyle: 'display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;' + (st.label === '已抵達' ? 'background:#ECECEA;color:#6B6B66' : st.label === '飛行中' ? 'background:#DCEBF8;color:#3B6285' : st.label === '即將起飛' ? 'background:#FFF1DC;color:#9A5B00' : 'background:#D97E4F;color:#fff'), logoImg: this.tigerLogo(),
           cardSt: 'position:relative;box-sizing:border-box;cursor:pointer;border-radius:24px;overflow:hidden;background:#fff;border:1px solid #EEF1F5;padding:0;box-shadow:0 8px 24px rgba(60,90,130,.10);z-index:' + (k + 1)
         });
       }),
