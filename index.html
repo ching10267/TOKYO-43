@@ -184,13 +184,17 @@ html{-webkit-text-size-adjust:100%}
 (function () {
   var id = '';
   try { id = (new URLSearchParams(location.search).get('trip') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); } catch (e) {}
-  var gen = false;
   if (!id) {
-    try { id = (localStorage.getItem('tokyo-last-trip') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); } catch (e) {}
-    if (!id) {
-      var r = ''; try { var a = new Uint8Array(6); crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) r += (a[i] % 36).toString(36); } catch (e) { r = Math.random().toString(36).slice(2, 8); }
-      id = 'tokyo-' + r; gen = true;
-    }
+    id = 'tokyo-43';
+    try {
+      var last = (localStorage.getItem('tokyo-last-trip') || '').replace(/[^A-Za-z0-9_-]/g, '');
+      if (last && last !== id) {
+        ['tokyo-trip-v1', 'tokyo43-ledger-v2', 'tokyo-flight-edit-v1'].forEach(function (k) {
+          var v = localStorage.getItem(k + '::' + last);
+          if (v != null && localStorage.getItem(k + '::' + id) == null) localStorage.setItem(k + '::' + id, v);
+        });
+      }
+    } catch (e) {}
     try { var u = new URL(location.href); u.searchParams.set('trip', id); history.replaceState(null, '', u.toString()); } catch (e) {}
   }
   window.__TRIP_ID = id;
@@ -599,6 +603,45 @@ class Component extends React.Component {
     };
     document.addEventListener('pointerup', end);
     document.addEventListener('pointercancel', end);
+  }
+  bindPtr() {
+    let y0 = null, dy = 0, busy = false, ind = null;
+    const sc = (e) => (e.target && e.target.closest ? e.target.closest('[data-mainscroll]') : null);
+    const mk = () => { if (ind) return ind; ind = document.createElement('div'); ind.setAttribute('data-ptr', ''); ind.setAttribute('aria-hidden', 'true'); ind.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);width:38px;height:38px;margin-left:-19px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(30,58,95,.22);display:flex;align-items:center;justify-content:center;z-index:60;opacity:0;pointer-events:none;transform:translateY(-60px)'; ind.innerHTML = '<svg data-ptrs width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4F7CA3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 3v6h-6"></path></svg>'; document.body.appendChild(ind); return ind; };
+    document.addEventListener('touchstart', (e) => {
+      y0 = null; dy = 0;
+      const el = sc(e);
+      if (busy || !el || this.state.tab !== 'ledger' || el.scrollTop > 0 || document.querySelector('[data-lsheet],[data-lid]') || e.touches.length !== 1) return;
+      y0 = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (y0 == null) return;
+      const el = sc(e); if (!el) return;
+      dy = e.touches[0].clientY - y0;
+      if (dy <= 0 || el.scrollTop > 0) { if (dy <= 0) { y0 = null; const i = mk(); i.style.opacity = '0'; } return; }
+      if (e.cancelable) e.preventDefault();
+      const i = mk(), p = Math.min(dy * 0.5, 80);
+      i.style.transition = 'none'; i.style.opacity = String(Math.min(1, p / 40)); i.style.transform = 'translateY(' + (p - 60 + 30) + 'px)';
+      const r = i.querySelector('[data-ptrs]'); r.style.transform = 'rotate(' + (p * 4) + 'deg)';
+    }, { passive: false });
+    const end = () => {
+      if (y0 == null) return;
+      const go = dy * 0.5 >= 40; y0 = null; dy = 0;
+      const i = mk(); i.style.transition = 'transform .3s ease,opacity .3s ease';
+      if (!go) { i.style.opacity = '0'; i.style.transform = 'translateY(-60px)'; return; }
+      busy = true; i.style.opacity = '1'; i.style.transform = 'translateY(30px)';
+      const r = i.querySelector('[data-ptrs]'); r.style.transition = 'transform .8s linear'; r.style.transform = 'rotate(720deg)';
+      try { this.ldgRefresh(); } catch (err) { console.warn(err); }
+      setTimeout(() => { i.style.opacity = '0'; i.style.transform = 'translateY(-60px)'; r.style.transition = 'none'; busy = false; this.toast('已重新整理'); }, 850);
+    };
+    document.addEventListener('touchend', end, { passive: true });
+    document.addEventListener('touchcancel', end, { passive: true });
+  }
+  ldgRefresh() {
+    this._lgRemoteJ = null;
+    if (this._lgRemote && this._lg) this.ldgApplyRemote(this._lgRemote);
+    else if (this._lg && this._lg.render) this._lg.render(0, 1);
+    this.ldgPush();
   }
   bindTop() {
     document.addEventListener('scroll', (e) => {
@@ -1781,6 +1824,7 @@ class Component extends React.Component {
   }
   componentDidMount() {
     this.bindLp();
+    this.bindPtr();
     window.addEventListener('tripsync-status', () => { document.querySelectorAll('[data-syncst]').forEach((e) => { e.innerHTML = this.syncStHtml(); }); });
     setTimeout(() => { this.initSync(); if (!this.docRef) setTimeout(() => this.trySeed(), 50); }, 0);
     this.pcInit();
@@ -2687,9 +2731,33 @@ try {
   window.TripSyncFailed = false;
   window.dispatchEvent(new Event("tripsync-ready"));
 } catch (err) {
-  console.warn("[sync] Firebase 載入失敗，改為本機模式", err);
-  window.TripSyncFailed = true;
-  window.dispatchEvent(new Event("tripsync-failed"));
+  console.warn("[sync] ESM 載入失敗，改用相容模式", err);
+  try {
+    const load = (src) => new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error("load " + src)); document.head.appendChild(sc); });
+    const B = "https://www.gstatic.com/firebasejs/10.12.5/";
+    await load(B + "firebase-app-compat.js"); await load(B + "firebase-firestore-compat.js");
+    const fb = window.firebase; fb.initializeApp(firebaseConfig);
+    const db = fb.firestore(), FV = fb.firestore.FieldValue;
+    const nest = (entries) => { const o = {}; entries.forEach(([path, v]) => { let c = o; path.slice(0, -1).forEach((k) => { c = c[k] = c[k] || {}; }); c[path[path.length - 1]] = v; }); return o; };
+    window.TripSync = {
+      serverTimestamp: () => FV.serverTimestamp(),
+      deleteField: () => FV.delete(),
+      open(tripId) {
+        const ref = db.collection("trips").doc(tripId);
+        return {
+          onSnapshot(cb, errCb) { return ref.onSnapshot({ includeMetadataChanges: true }, (s) => cb({ exists: s.exists, metadata: s.metadata, data: () => s.data() }), errCb); },
+          set(data, opt) { return ref.set(data, opt); },
+          setPaths(entries) { return ref.set(Object.assign(nest(entries), { updatedAt: FV.serverTimestamp() }), { merge: true }); }
+        };
+      }
+    };
+    window.TripSyncFailed = false;
+    window.dispatchEvent(new Event("tripsync-ready"));
+  } catch (err2) {
+    console.warn("[sync] Firebase 載入失敗，改為本機模式", err2);
+    window.TripSyncFailed = true;
+    window.dispatchEvent(new Event("tripsync-failed"));
+  }
 }
 </script>
 </body>
