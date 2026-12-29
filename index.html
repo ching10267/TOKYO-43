@@ -1103,7 +1103,9 @@ class Component extends React.Component {
   }
   ldgLoad() {
     let d = {}; try { d = JSON.parse(window.localStorage.getItem(this.tkey('tokyo43-ledger-v2')) || '{}') || {}; } catch (e) { d = {}; }
-    return Object.assign({ people: ['羊羊', '琇寶', '美女', '瑞珉'], keeper: 0, me: -1, rate: 0.208, cur: 'JPY', items: [], settled: {} }, d);
+    const r = Object.assign({ people: ['羊羊', '琇寶', '美女', '瑞珉'], keeper: 0, me: -1, rate: 0.208, cur: 'JPY', items: [], settled: {}, admin: '' }, d);
+    if (!r.dev) { r.dev = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { window.localStorage.setItem(this.tkey('tokyo43-ledger-v2'), JSON.stringify(Object.assign({}, d, { dev: r.dev }))); } catch (e) { /* ignore */ } }
+    return r;
   }
   ldgSave() { try { window.localStorage.setItem(this.tkey('tokyo43-ledger-v2'), JSON.stringify(this._lg.st)); } catch (e) { /* ignore */ } this.ldgSchedule(); }
   ldgEnsure() {
@@ -1269,6 +1271,7 @@ class Component extends React.Component {
         const r = (a, b) => '<div style="display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;padding:9px 0;font-size:15px"><span style="color:#8A8A85">' + a + '</span><span style="color:#2B2B2B;min-width:0">' + b + '</span></div>';
         const cap = 'min-height:42px;border-radius:999px;padding:0 18px;font-size:15px;background:#F4F8FC;border:1.5px solid #D3DFEA';
         const AO = ui.acc || {};
+        const isAdm = !!st.admin && st.admin === st.dev, lockedMe = !isAdm && st.me >= 0 && !!st.av && st.av[st.me] != null, dis = (p) => p !== st.me && (lockedMe || (!!st.av && st.av[p] != null));
         const accH = (k, ic, t) => '<button data-a="acc" data-v="' + k + '" aria-expanded="' + (AO[k] ? 'true' : 'false') + '" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left"><span style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#2B2B2B"><span style="width:26px;height:26px;border-radius:50%;background:#4F7CA3;display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + ic + '</svg></span>' + t + '</span><svg data-accv width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F7CA3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none;transition:transform .3s;transform:' + (AO[k] ? 'rotate(180deg)' : 'none') + '"><path d="M6 9l6 6 6-6"></path></svg></button>';
         const accO = (k) => '<div data-accb="' + k + '" style="display:grid;grid-template-rows:' + (AO[k] ? '1fr' : '0fr') + ';transition:grid-template-rows .3s ease"><div style="overflow:hidden;min-height:0"><div style="padding-top:10px">';
         const accC = '</div></div></div>';
@@ -1278,7 +1281,7 @@ class Component extends React.Component {
         return '<div data-st style="' + card + '"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#2B2B2B"><span style="width:26px;height:26px;border-radius:50%;background:#4F7CA3;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></span>旅行設定</div></div>'
           + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px"><div style="font-size:19px;font-weight:800;color:#1E3A5F">2027東京-43</div><button data-a="setedit" style="flex:none;min-height:34px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;transition:background .25s,color .25s;' + (ed ? 'background:#4F7CA3;color:#fff;border:1.5px solid #4F7CA3' : 'background:#fff;color:#4F7CA3;border:1.5px solid #4F7CA3') + '">' + (ed ? '完成' : '編輯') + '</button></div>'
           + '<div style="margin-top:6px">' + r('日期', '3/11 (四) – 3/15 (一)') + r('旅伴', people) + r('幣值', '日幣（¥1 = NT$' + st.rate + '）') + r('公費保管人', keeper) + '</div></div>'
-          + '<div data-st style="' + card + ';margin-top:14px">' + accH('me', IC_ME, '我是誰') + accO('me') + '<div style="' + sub + ';margin:0 0 10px">新增記帳時會預設為你</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">' + st.people.map((n, p) => '<button data-a="me" data-v="' + p + '" style="' + pill(p === st.me) + ';width:100%;min-width:0;padding:0 4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;white-space:nowrap">' + P(p) + '</button>').join('') + '</div><button data-a="idopen" style="width:100%;min-height:40px;margin-top:12px;border-radius:999px;border:1.5px solid #4F7CA3;color:#4F7CA3;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">更換身分／頭貼</button>' + accC + '</div>'
+          + '<div data-st style="' + card + ';margin-top:14px">' + accH('me', IC_ME, '我是誰') + accO('me') + '<div style="' + sub + ';margin:0 0 10px">' + (lockedMe ? '身分已鎖定，如需更改請聯絡管理員' : (isAdm ? '你是管理員，可更改身分並重設成員' : '選擇你是哪一位，選擇後不可自行更改')) + '</div><div style="display:grid;grid-template-columns:repeat(' + (isAdm ? 5 : 4) + ',1fr);gap:8px">' + st.people.map((n, p) => '<button ' + (dis(p) ? 'disabled' : 'data-a="me" data-v="' + p + '"') + ' style="' + pill(p === st.me) + ';width:100%;min-width:0;padding:0 2px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;white-space:nowrap;' + (dis(p) ? 'opacity:.45' : '') + '">' + P(p) + '</button>').join('') + (isAdm ? '<button data-a="me" data-v="admin" style="' + pill(st.me === -2) + ';width:100%;min-width:0;padding:0 2px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;white-space:nowrap">管理員</button>' : '') + '</div>' + (lockedMe ? '' : '<button data-a="idopen" style="width:100%;min-height:40px;margin-top:12px;border-radius:999px;border:1.5px solid #4F7CA3;color:#4F7CA3;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">更換身分／頭貼</button>') + (isAdm ? '<div style="margin-top:16px;padding-top:14px;border-top:1.5px solid #E9EEF3"><div style="font-size:13px;font-weight:800;color:#1E3A5F;margin-bottom:8px">管理員 · 成員身分管理</div>' + st.people.map((n, p) => { const ai = st.av && st.av[p] != null ? st.av[p] : -1, ask = ui.rc === p; return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0"><span style="flex:none;width:34px;height:34px;border-radius:50%;background:#EAF1F7;overflow:hidden;display:flex;align-items:center;justify-content:center">' + (ai >= 0 ? '<img alt="" src="' + self.ldgAvs()[ai] + '" style="width:120%;height:120%;object-fit:cover">' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8AA3BA" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>') + '</span><span style="flex:1;min-width:0;font-size:15px;font-weight:700;color:#2B2B2B">' + P(p) + '</span><span style="font-size:12px;color:' + (ai >= 0 ? '#3B8A5A' : '#A0A09A') + '">' + (ai >= 0 ? '已選擇' : '未選擇') + '</span>' + (ai >= 0 ? '<button data-a="mreset" data-v="' + p + '" style="flex:none;min-height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;' + (ask ? 'background:#D97E4F;color:#fff' : 'background:#EAF1F7;color:#3B6285') + '">' + (ask ? '確定重設' : '重設') + '</button>' : '<span style="flex:none;width:64px"></span>') + '</div>'; }).join('') + '</div>' : '') + '' + accC + '</div>'
           + '<div data-st data-synccard style="' + card + ';margin-top:14px">' + accH('sync', IC_SYNC, '旅伴即時同步') + accO('sync') + '<div style="' + sub + ';margin:0 0 10px">把連結傳給旅伴，大家編輯的內容會即時同步</div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#EAF1F7;border-radius:999px;padding:0 14px;min-height:40px"><span style="font-size:12px;color:#6B6B66;flex:none">行程 ID</span><span data-tripid style="font-size:14px;font-weight:700;color:#1E3A5F;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (window.__TRIP_ID || '—') + '</span></div><div data-syncst style="font-size:12px;color:#6B6B66;margin-top:8px;text-align:center">' + self.syncStHtml() + '</div><button data-a="copylink" style="width:100%;min-height:40px;margin-top:10px;border-radius:999px;background:#4F7CA3;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">複製分享連結</button>' + accC + '</div>'
           + '<div data-st style="' + card + ';margin-top:14px">' + accH('dl', IC_DL, '下載記帳') + accO('dl') + '<div style="' + sub + ';margin:0 0 12px">共 ' + st.items.length + ' 筆，下載為 Excel（公費、個人兩個分頁）</div><button data-a="csv" style="width:100%;min-height:46px;border-radius:999px;background:#4F7CA3;color:#fff;font-size:15px;font-weight:700">下載記帳 Excel</button>' + accC + '</div>';
       }
@@ -1418,11 +1421,18 @@ class Component extends React.Component {
       ui.ce = e.slice(0, 24); calcUpd();
     };
     const go = (page) => { if (page === ui.page) return; const dir = PAGES.findIndex((p) => p[0] === page) > PAGES.findIndex((p) => p[0] === ui.page) ? 1 : -1; ui.page = page; ui.del = ''; render(dir); const sc = document.querySelector('[data-mainscroll]'); if (sc && sc.scrollTop > 0) sc.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); };
-    const act = { key: key, swap: () => { ui.cs = !ui.cs; calcUpd(); }, rateopen: () => { ui.ro = !ui.ro; const p = root.querySelector('[data-rp]'), c = root.querySelector('[data-rch]'); if (p) { p.style.maxHeight = ui.ro ? '90px' : '0px'; p.style.opacity = ui.ro ? '1' : '0'; } if (c) c.style.transform = 'rotate(' + (ui.ro ? 0 : 180) + 'deg)'; }, page: go, cur: (v) => { st.cur = v; self.ldgSave(); sync(); render(0); }, rate0: () => { st.rate = 0.208; self.ldgSave(); const i = root.querySelector('[data-f="rate"]'); if (i) i.value = '0.208'; calcUpd(); }, ff: (v) => { ui.ff = v; render(0); }, sp: (v) => { ui.sp = v; render(0); }, mp: (v) => { ui.mp = v; render(0); }, mw: (v) => { ui.mw = +v; render(0); }, setedit: () => { ui.se = !ui.se; render(0); }, me: (v) => { st.me = +v; self.ldgSave(); render(0); }, settle: (v) => { st.settled[v] = !st.settled[v]; self.ldgSave(); render(0, 1); }, edit: (v) => self.ldgSheet(v), csv: csv,
+    const act = { key: key, swap: () => { ui.cs = !ui.cs; calcUpd(); }, rateopen: () => { ui.ro = !ui.ro; const p = root.querySelector('[data-rp]'), c = root.querySelector('[data-rch]'); if (p) { p.style.maxHeight = ui.ro ? '90px' : '0px'; p.style.opacity = ui.ro ? '1' : '0'; } if (c) c.style.transform = 'rotate(' + (ui.ro ? 0 : 180) + 'deg)'; }, page: go, cur: (v) => { st.cur = v; self.ldgSave(); sync(); render(0); }, rate0: () => { st.rate = 0.208; self.ldgSave(); const i = root.querySelector('[data-f="rate"]'); if (i) i.value = '0.208'; calcUpd(); }, ff: (v) => { ui.ff = v; render(0); }, sp: (v) => { ui.sp = v; render(0); }, mp: (v) => { ui.mp = v; render(0); }, mw: (v) => { ui.mw = +v; render(0); }, setedit: () => { ui.se = !ui.se; render(0); }, me: (v) => {
+        const adm = !!st.admin && st.admin === st.dev, lock = !adm && st.me >= 0 && st.av && st.av[st.me] != null;
+        if (lock) return;
+        if (v === 'admin') { if (!adm) return; if (st.me >= 0 && st.av) { st.av = Object.assign({}, st.av); delete st.av[st.me]; } st.me = -2; self.ldgSave(); render(0); return; }
+        const w = +v; if (st.me === w || (st.av && st.av[w] != null)) return;
+        self.ldgIdentity({ step: 2, who: w });
+      },
+      mreset: (v) => { if (!(!!st.admin && st.admin === st.dev)) return; const w = +v; if (ui.rc !== w) { ui.rc = w; render(0, 1); return; } ui.rc = -1; st.av = Object.assign({}, st.av || {}); delete st.av[w]; if (st.me === w) st.me = -1; self.ldgSave(); render(0, 1); }, settle: (v) => { st.settled[v] = !st.settled[v]; self.ldgSave(); render(0, 1); }, edit: (v) => self.ldgSheet(v), csv: csv,
       psettle: (v) => { const q = String(v).slice(2).split('>').map(Number); st.items.filter((i) => i.kind === 'per' && bear(i) >= 0 && bear(i) !== i.who && ((bear(i) === q[0] && i.who === q[1]) || (bear(i) === q[1] && i.who === q[0]))).forEach((i) => { st.settled['i:' + i.id] = true; }); self.ldgSave(); render(0, 1); },
       acc: (v, b) => { ui.acc = ui.acc || {}; ui.acc[v] = !ui.acc[v]; const o = ui.acc[v], bd = root.querySelector('[data-accb="' + v + '"]'), cv = b.querySelector('[data-accv]'); b.setAttribute('aria-expanded', o ? 'true' : 'false'); if (bd) bd.style.gridTemplateRows = o ? '1fr' : '0fr'; if (cv) cv.style.transform = o ? 'rotate(180deg)' : 'none'; },
       copylink: () => { const u = location.origin + location.pathname + '?trip=' + encodeURIComponent(window.__TRIP_ID || ''); self.cpy(u, () => self.toast('已複製分享連結')); },
-      idopen: () => { self.ldgIdentity({ step: st.me >= 0 ? 2 : 1, who: st.me }); },
+      idopen: () => { if (!(!!st.admin && st.admin === st.dev) && st.me >= 0 && st.av && st.av[st.me] != null) return; self.ldgIdentity({ step: st.me >= 0 ? 2 : 1, who: st.me }); },
       rdone: (v) => { st.settled['r:' + v] = !st.settled['r:' + v]; self.ldgSave(); render(0, 1); },
       eret: (v) => { st.settled[v] = !st.settled[v]; self.ldgSave(); render(0, 1); },
       rcopy: (v, el) => { const t = refundText(), done = () => { if (el) { const o = el.innerHTML; el.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B8A5A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>'; setTimeout(() => { if (el.isConnected) el.innerHTML = o; }, 1200); } }; const fb = () => { try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;font-size:16px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done(); } catch (e) {} }; try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fb); else fb(); } catch (e) { fb(); } },
@@ -1443,7 +1453,8 @@ class Component extends React.Component {
       root.addEventListener('change', (e) => { const t = e.target; if (t.getAttribute('data-f') === 'pf') { ui.pf = t.value; render(0); } else if (t.getAttribute('data-f') === 'keeper') { st.keeper = +t.value; self.ldgSave(); } });
     }
     this._lgRoot = root; if (!this._lgIv) this._lgIv = setInterval(() => this.ldgEnsure(), 500); render(0);
-    if (!lg.idSkip && (st.me < 0 || !(st.av && st.av[st.me] != null))) setTimeout(() => { if (!lg.idSkip) self.ldgIdentity({ step: st.me >= 0 ? 2 : 1, who: st.me }); }, 300);
+    if (!st.admin && !this.docRef && (!window.__TRIP_MODULE || window.TripSyncFailed)) { st.admin = st.dev; this.ldgSave(); }
+    if (!lg.idSkip && (st.me === -1 || (st.me >= 0 && !(st.av && st.av[st.me] != null)))) setTimeout(() => { if (!lg.idSkip) self.ldgIdentity({ step: st.me >= 0 ? 2 : 1, who: st.me }); }, 300);
   }
   ldgSheet(id) {
     const lg = this._lg, st = lg.st; if (!lg || document.querySelector('[data-lsheet]')) return;
@@ -1897,6 +1908,8 @@ class Component extends React.Component {
     const M = { online: ['#3B8A5A', '已連線，即時同步中'], connecting: ['#D9A441', '連線中…'], offline: ['#D97E4F', '離線中，恢復網路後自動同步'], error: ['#C0463C', '同步失敗：' + (window.TripSyncMsg || '請檢查 Firestore 規則')], local: ['#8A8A85', '僅儲存在本機'] }[S] || ['#8A8A85', ''];
     return '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + M[0] + ';margin-right:6px;vertical-align:1px"></span>' + M[1];
   }
+  ldgIsAdmin() { const st = this._lg ? this._lg.st : this.ldgLoad(); return !!st.admin && st.admin === st.dev; }
+  ldgClaimAdmin() { const st = this._lg ? this._lg.st : null; if (!st || st.admin) return; st.admin = st.dev; this.ldgSave(); if (this._lg.render && document.querySelector('[data-ldg] [data-lbody]')) this._lg.render(0, 1); }
   ldgSchedule() { if (!this.docRef || this.isRemoteSync) return; clearTimeout(this._lgT); this._lgT = setTimeout(() => this.ldgPush(), 400); }
   save() {
     this.saveLocal();
@@ -1935,7 +1948,7 @@ class Component extends React.Component {
         if (snap.metadata.hasPendingWrites) return;
         if (!snap.metadata.fromCache) this.setSyncStatus('online');
         if (!snap.exists) {
-          if (!snap.metadata.fromCache) { this.pushRemote(); this.ldgPush(); this.pushFlights(); setTimeout(() => this.trySeed(), 50); }
+          if (!snap.metadata.fromCache) { this.pushRemote(); this.ldgClaimAdmin(); this.ldgPush(); this.pushFlights(); setTimeout(() => this.trySeed(), 50); }
           return;
         }
         const d = snap.data();
@@ -2005,7 +2018,7 @@ class Component extends React.Component {
       const sm = {}; Object.keys(st.settled || {}).forEach((k) => { if (st.settled[k]) sm[k] = '1'; });
       const am = {}; Object.keys(st.av || {}).forEach((k) => { if (st.av[k] != null) am[k] = JSON.stringify(st.av[k]); });
       diff('items', im, sent.items, JSON.parse); diff('settled', sm, sent.settled, () => true); diff('av', am, sent.av, JSON.parse);
-      ['people', 'keeper', 'rate'].forEach((k) => { const j = JSON.stringify(st[k]); if (sent.meta[k] !== j) { E.push([['ledger', k], JSON.parse(j)]); sent.meta[k] = j; } });
+      ['people', 'keeper', 'rate', 'admin'].forEach((k) => { if (k === 'admin' && !st.admin) return; const j = JSON.stringify(st[k]); if (sent.meta[k] !== j) { E.push([['ledger', k], JSON.parse(j)]); sent.meta[k] = j; } });
       if (!E.length) return;
       this.docRef.setPaths(E).catch((err) => { console.warn('[sync]', err); this.setSyncStatus('error', err && err.code === 'permission-denied' ? 'Firestore 規則不允許寫入' : ''); });
     } catch (err) { console.warn('[sync]', err); }
@@ -2015,6 +2028,7 @@ class Component extends React.Component {
     if (Array.isArray(L.people) && L.people.length) o.people = L.people;
     if (typeof L.keeper === 'number') o.keeper = L.keeper;
     if (typeof L.rate === 'number') o.rate = L.rate;
+    if (typeof L.admin === 'string' && L.admin) o.admin = L.admin;
     const ba = base.av || {}, bs = base.settled || {};
     o.av = {}; Object.keys(L.av || {}).forEach((k) => { if (L.av[k] != null) o.av[k] = L.av[k]; });
     Object.keys(ba).forEach((k) => { if (ba[k] != null && o.av[k] == null && !(prev && k in prev.av)) o.av[k] = ba[k]; });
@@ -2035,18 +2049,21 @@ class Component extends React.Component {
     Object.keys(L.items || {}).forEach((k) => { this._lgSent.items[k] = JSON.stringify(L.items[k]); });
     Object.keys(L.settled || {}).forEach((k) => { if (L.settled[k]) this._lgSent.settled[k] = '1'; });
     Object.keys(L.av || {}).forEach((k) => { if (L.av[k] != null) this._lgSent.av[k] = JSON.stringify(L.av[k]); });
-    ['people', 'keeper', 'rate'].forEach((k) => { if (L[k] !== undefined) this._lgSent.meta[k] = JSON.stringify(L[k]); });
+    ['people', 'keeper', 'rate', 'admin'].forEach((k) => { if (L[k] !== undefined) this._lgSent.meta[k] = JSON.stringify(L[k]); });
     this._lgRemote = L;
     if (!this._lg) {
-      try { const raw = JSON.parse(window.localStorage.getItem(this.tkey('tokyo43-ledger-v2')) || '{}') || {}, m0 = this.ldgMerge(raw, L, prev); if (raw.me >= 0 && raw.av && raw.av[raw.me] != null && m0.av[raw.me] == null) m0.av[raw.me] = raw.av[raw.me]; window.localStorage.setItem(this.tkey('tokyo43-ledger-v2'), JSON.stringify(m0)); } catch (e) {}
+      try { const raw = JSON.parse(window.localStorage.getItem(this.tkey('tokyo43-ledger-v2')) || '{}') || {}, m0 = this.ldgMerge(raw, L, prev); if (!m0.admin) m0.admin = this.ldgLoad().dev; if (raw.me >= 0 && raw.av && raw.av[raw.me] != null && m0.av[raw.me] == null) m0.av[raw.me] = raw.av[raw.me]; window.localStorage.setItem(this.tkey('tokyo43-ledger-v2'), JSON.stringify(m0)); } catch (e) {}
       setTimeout(() => this.ldgPush(), 0);
       return;
     }
     this.isRemoteSync = true; let need = false;
     try {
       const st = this._lg.st, m = this.ldgMerge(st, L, prev), pa = st.av || {};
-      if (st.me >= 0 && pa[st.me] != null && m.av[st.me] == null) { m.av[st.me] = pa[st.me]; need = true; }
-      ['people', 'keeper', 'rate', 'av', 'items', 'settled'].forEach((k) => { st[k] = m[k]; });
+      const hadMine = st.me >= 0 && !!prev && (st.me in prev.av);
+      if (st.me >= 0 && pa[st.me] != null && m.av[st.me] == null && !hadMine) { m.av[st.me] = pa[st.me]; need = true; }
+      if (!m.admin) { m.admin = st.dev; need = true; }
+      ['people', 'keeper', 'rate', 'av', 'items', 'settled', 'admin'].forEach((k) => { st[k] = m[k]; });
+      if (hadMine && st.av[st.me] == null && st.admin !== st.dev) { st.me = -1; this._lg.idSkip = false; setTimeout(() => this.ldgIdentity({ step: 1, who: -1 }), 400); }
       window.localStorage.setItem(this.tkey('tokyo43-ledger-v2'), JSON.stringify(st));
       if (this._lg.render && document.querySelector('[data-ldg] [data-lbody]')) this._lg.render(0, 1);
     } catch (e) { console.warn('[sync]', e); } finally { this.isRemoteSync = false; }
