@@ -1320,10 +1320,10 @@ class Component extends React.Component {
     lg.render = render; lg.pubSum = pubSum;
     if (!root.firstElementChild) shell();
     const csv = () => {
-      const srt = (k) => st.items.filter((i) => k(i)).sort((a, b) => String(a.ts).localeCompare(String(b.ts)) || String(a.id).localeCompare(String(b.id)));
+      const srt = (k, ex) => st.items.filter((i) => k(i)).concat(ex || []).sort((a, b) => String(a.ts).localeCompare(String(b.ts)) || String(a.id).localeCompare(String(b.id)));
       const K = { pub: '公費花費', dep: '存入公費', ref: '退款' };
       const cat = (i) => (CAT[i.cat] || [0, ''])[1];
-      const pubR = [['日期', '時間', '類型', '名稱', '金額(¥)', '約NT$', '付款人', '支付', '類別', '退稅', '備註']].concat(srt((i) => i.kind !== 'per').map((i) => [String(i.ts).slice(0, 10), String(i.ts).slice(11, 16), K[i.kind] || '', i.name || '', Math.round(i.amt), Math.round(i.amt * st.rate), i.kind === 'pub' ? '公費' : (st.people[i.who] || ''), PAY[i.pay] || '', cat(i), i.tax ? '是' : '', i.note || '']));
+      const pubR = [['日期', '時間', '類型', '名稱', '金額(¥)', '約NT$', '付款人', '支付', '類別', '退稅', '備註']].concat(srt((i) => i.kind !== 'per', refundRows().filter((r) => r.dn && r.a > 0).map((r) => ({ id: 'vr' + r.p, kind: 'ref', name: '公費餘額退費', who: r.p, amt: Math.round(r.a), ts: st.items.reduce((m, q) => (String(q.ts) > m ? String(q.ts) : m), '') || '2027-03-15 00:00' }))).map((i) => [String(i.ts).slice(0, 10), String(i.ts).slice(11, 16), K[i.kind] || '', i.name || '', Math.round(i.amt), Math.round(i.amt * st.rate), i.kind === 'pub' ? '公費' : (st.people[i.who] || ''), PAY[i.pay] || '', cat(i), i.tax ? '是' : '', i.note || '']));
       const perR = [['日期', '時間', '名稱', '金額(¥)', '約NT$', '付款人', '屬於', '支付', '類別', '退稅', '備註']].concat(srt((i) => i.kind === 'per').map((i) => [String(i.ts).slice(0, 10), String(i.ts).slice(11, 16), (i.name || '') + (i.pnote ? '・' + i.pnote : ''), Math.round(i.amt), Math.round(i.amt * st.rate), st.people[i.who] || '', st.people[bear(i)] || (i.ext || ''), (PAY[i.pay] || '') + (i.pay === 'card' && i.card ? '・' + i.card : ''), cat(i), i.tax ? '是' : '', i.note || '']));
       const dl = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
       try {
